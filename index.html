@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Шақыру</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            font-family: Arial, sans-serif;
+        }
+        h1 { margin-bottom: 50px; }
+        .buttons { position: relative; width: 300px; height: 100px; }
+        
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            transition: 0.2s;
+        }
+        
+        #yesBtn {
+            background-color: #4CAF50;
+            color: white;
+            position: absolute;
+            left: 0;
+        }
+        
+        #noBtn {
+            background-color: #f44336;
+            color: white;
+            position: absolute;
+            right: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Отырысқа келесің бе?</h1>
+
+    <div class="buttons">
+        <button id="yesBtn" onclick="alert('Керемет! Күтеміз! ✨')">Иә</button>
+        <button id="noBtn">Жоқ</button>
+    </div>
+
+    <script>
+        const noBtn = document.getElementById('noBtn');
+
+        noBtn.addEventListener('mouseover', () => {
+            // Батырманың кездейсоқ жаңа орнын есептеу
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+            
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+        });
+
+        // Телефонда басуға тырысқанда да қашады
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+        });
+    </script>
+
+</body>
+</html>
