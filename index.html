@@ -1,179 +1,596 @@
 <!DOCTYPE html>
-<html lang="kk">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7-мамыр Шақыру</title>
-    <style>
-        /* Жалпы стильдер */
-        body, html {
-            margin: 0;
-            padding: 0;
-            font-family: 'Arial', sans-serif;
-            scroll-behavior: smooth; /* Парақтағанда әдемі сырғиды */
-            overflow-x: hidden;
-        }
+<meta charset="UTF-8">
+<title>TRAFFIC RACER</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0a0005; overflow:hidden; font-family:'Share Tech Mono', monospace; }
+  canvas { display:block; }
 
-        section {
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            position: relative;
-        }
+  #hud {
+    position:fixed; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:18px 28px; pointer-events:none; z-index:10;
+  }
+  .hud-box {
+    background: linear-gradient(135deg, rgba(255,80,0,0.12), rgba(0,0,0,0.5));
+    border:1px solid rgba(255,100,0,0.35);
+    border-radius:6px; padding:8px 18px;
+    backdrop-filter:blur(6px);
+  }
+  .hud-label {
+    font-size:9px; letter-spacing:3px; color:rgba(255,140,60,0.6);
+    text-transform:uppercase; margin-bottom:2px;
+  }
+  .hud-value {
+    font-family:'Orbitron', sans-serif;
+    font-size:1.5rem; font-weight:700;
+    color:#ff6a00;
+    text-shadow: 0 0 12px rgba(255,106,0,0.7);
+  }
+  #speedBar {
+    position:fixed; bottom:0; left:0; right:0;
+    height:4px; background:rgba(255,255,255,0.07);
+    z-index:10; pointer-events:none;
+  }
+  #speedFill {
+    height:100%; width:0%;
+    background: linear-gradient(90deg, #ff6a00, #ffcc00);
+    box-shadow: 0 0 10px #ff6a00;
+    transition: width .2s ease;
+  }
 
-        /* 1-БЕТТІҢ СТИЛІ */
-        .first-page {
-            background-color: #f8f9fa;
-        }
+  .screen {
+    position:fixed; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    z-index:30; gap:0;
+  }
+  .screen.hidden { display:none; }
 
-        h1 {
-            font-size: 2rem;
-            margin-bottom: 50px;
-            color: #333;
-        }
+  .screen::before {
+    content:''; position:absolute; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events:none;
+  }
 
-        .buttons {
-            position: relative;
-            width: 300px;
-            height: 100px;
-        }
+  #startScreen {
+    background: radial-gradient(ellipse at 50% 40%, #1a0520 0%, #060008 70%);
+  }
+  #gameoverScreen {
+    background: radial-gradient(ellipse at 50% 40%, #200808 0%, #060008 70%);
+  }
 
-        button {
-            padding: 15px 35px;
-            font-size: 18px;
-            border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: 0.3s;
-            font-weight: bold;
-        }
+  .game-title {
+    font-family:'Orbitron', sans-serif;
+    font-size: clamp(2.8rem, 8vw, 5.5rem);
+    font-weight:900;
+    letter-spacing:0.12em;
+    color:#ff6a00;
+    text-shadow: 0 0 30px rgba(255,106,0,0.8), 0 0 80px rgba(255,80,0,0.3);
+    line-height:1;
+    text-align:center;
+  }
+  .title-sub {
+    font-size:clamp(0.6rem, 2vw, 0.85rem);
+    letter-spacing:0.5em;
+    color:rgba(255,180,80,0.6);
+    margin-top:10px;
+    text-align:center;
+  }
+  .divider {
+    width:180px; height:1px;
+    background: linear-gradient(90deg, transparent, #ff6a00, transparent);
+    margin:28px auto;
+  }
+  .controls-grid {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:6px 28px; font-size:0.78rem;
+    color:rgba(255,200,120,0.7); text-align:left;
+    margin-bottom:4px;
+  }
+  .controls-grid span { color:rgba(255,255,255,0.35); }
 
-        #yesBtn {
-            background-color: #4CAF50;
-            color: white;
-            position: absolute;
-            left: 10px;
-        }
+  .btn {
+    margin-top:32px;
+    font-family:'Orbitron', sans-serif;
+    font-size:1rem; font-weight:700;
+    letter-spacing:0.2em; text-transform:uppercase;
+    padding:14px 48px;
+    background: linear-gradient(135deg, #ff6a00, #d44000);
+    color:#fff; border:none; cursor:pointer;
+    border-radius:4px;
+    box-shadow: 0 0 24px rgba(255,106,0,0.45);
+    transition: all .2s;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .btn:hover {
+    background: linear-gradient(135deg, #ff8a20, #ff5000);
+    box-shadow: 0 0 40px rgba(255,106,0,0.7);
+    transform:translateY(-2px);
+  }
 
-        #noBtn {
-            background-color: #f44336;
-            color: white;
-            position: absolute;
-            right: 10px;
-        }
+  .gameover-title {
+    font-family:'Orbitron', sans-serif;
+    font-size:clamp(2rem, 6vw, 3.5rem);
+    font-weight:900;
+    color:#ff2020;
+    text-shadow:0 0 30px rgba(255,30,0,0.8);
+    letter-spacing:0.1em;
+  }
+  .final-stats {
+    display:flex; gap:40px; margin-top:6px;
+  }
+  .stat-item { text-align:center; }
+  .stat-label { font-size:9px; letter-spacing:3px; color:rgba(255,140,60,0.5); margin-bottom:4px; }
+  .stat-value {
+    font-family:'Orbitron', sans-serif;
+    font-size:1.6rem; font-weight:700;
+    color:#ffaa40;
+    text-shadow:0 0 12px rgba(255,170,60,0.6);
+  }
 
-        .scroll-hint {
-            position: absolute;
-            bottom: 20px;
-            font-size: 24px;
-            color: #888;
-            animation: bounce 2s infinite;
-        }
-
-        /* 2-БЕТТІҢ СТИЛІ (ҚҰТТЫҚТАУ) */
-        .second-page {
-            background-color: #121212; /* Видеодағыдай қара фон */
-            color: white;
-            padding: 40px 20px;
-            height: auto;
-            min-height: 100vh;
-        }
-
-        .content-box {
-            max-width: 500px;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 30px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .main-img {
-            width: 100%;
-            max-width: 350px;
-            border-radius: 15px;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-
-        h2 { color: #ffd700; margin-bottom: 15px; } /* Алтын түсті тақырып */
-        
-        .info-list {
-            text-align: left;
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 15px;
-            margin: 25px 0;
-            line-height: 1.6;
-        }
-
-        .info-list b { color: #4CAF50; }
-
-        @keyframes bounce {
-            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
-            40% {transform: translateY(-10px);}
-            60% {transform: translateY(-5px);}
-        }
-
-        /* Мобильді телефондарға ыңғайлау */
-        @media (max-width: 600px) {
-            h1 { font-size: 1.5rem; }
-            .content-box { width: 90%; }
-        }
-    </style>
+  #closeCallFlash {
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    font-family:'Orbitron', sans-serif;
+    font-size:1.1rem; font-weight:700;
+    letter-spacing:0.15em;
+    color:#ffee00;
+    text-shadow:0 0 20px #ff8800;
+    pointer-events:none;
+    z-index:20;
+    opacity:0;
+    transition:opacity .1s;
+  }
+</style>
 </head>
 <body>
 
-    <section class="first-page">
-        <h1>Ернур краш балама?</h1>
-        
-        <div class="buttons">
-            <button id="yesBtn" onclick="goToInvite()">Иә</button>
-            <button id="noBtn">Жоқ</button>
-        </div>
+<div id="hud">
+  <div class="hud-box">
+    <div class="hud-label">Score</div>
+    <div class="hud-value" id="scoreDisplay">0</div>
+  </div>
+  <div class="hud-box">
+    <div class="hud-label">Speed</div>
+    <div class="hud-value" id="speedDisplay">0</div>
+  </div>
+  <div class="hud-box">
+    <div class="hud-label">Best</div>
+    <div class="hud-value" id="bestDisplay">0</div>
+  </div>
+</div>
+<div id="speedBar"><div id="speedFill"></div></div>
 
-        <div class="scroll-hint">▼</div>
-    </section>
+<div id="closeCallFlash">⚡ CLOSE CALL! +50</div>
 
-    <section class="second-page" id="details">
-        <div class="content-box">
-            <img src="https://via.placeholder.com/400x250/333/fff?text=BIZDIN+SYNYP" alt="Сынып суреті" class="main-img">
-            
-           <div>
+<div class="screen" id="startScreen">
+  <div class="game-title">TRAFFIC<br>RACER</div>
+  <div class="title-sub">∞ INFINITE HIGHWAY ∞</div>
+  <div class="divider"></div>
+  <div class="controls-grid">
+    <div>A / ← <span>Lane Left</span></div>
+    <div>D / → <span>Lane Right</span></div>
+    <div>W / ↑ <span>Accelerate</span></div>
+    <div>S / ↓ <span>Brake</span></div>
+  </div>
+  <button class="btn" id="startBtn">START ENGINE</button>
+</div>
 
-      
-        </div>
-    </section>
+<div class="screen hidden" id="gameoverScreen">
+  <div class="gameover-title">COLLISION</div>
+  <div class="divider"></div>
+  <div class="final-stats">
+    <div class="stat-item">
+      <div class="stat-label">Score</div>
+      <div class="stat-value" id="finalScore">0</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Best</div>
+      <div class="stat-value" id="finalBest">0</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Close Calls</div>
+      <div class="stat-value" id="finalCalls">0</div>
+    </div>
+  </div>
+  <button class="btn" id="restartBtn">RESTART</button>
+</div>
 
-    <script>
-        const noBtn = document.getElementById('noBtn');
-        const yesBtn = document.getElementById('yesBtn');
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const LANE_COUNT   = 4;
+const LANE_WIDTH   = 3.6;
+const ROAD_WIDTH   = LANE_COUNT * LANE_WIDTH;
+const ROAD_HALF    = ROAD_WIDTH / 2;
+const LANES        = [-ROAD_HALF + LANE_WIDTH*0.5, -ROAD_HALF + LANE_WIDTH*1.5,
+                      -ROAD_HALF + LANE_WIDTH*2.5, -ROAD_HALF + LANE_WIDTH*3.5];
+const SEG_LEN      = 40;
+const SEG_COUNT    = 14;
+const SPAWN_Z      = -220;
+const DESPAWN_Z    = 30;
+const BASE_SPEED   = 22;
+const MAX_SPEED    = 150;   // ← 150 км/сағ
+const ACCEL_RATE   = 2.5;   // ← тезірек өседі
 
-        // "Жоқ" батырмасынан қашу (тышқанмен)
-        noBtn.addEventListener('mouseover', moveButton);
-        
-        // "Жоқ" батырмасынан қашу (телефонда басса)
-        noBtn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            moveButton();
-        });
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
 
-        function moveButton() {
-            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
-            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
-            
-            noBtn.style.position = 'fixed';
-            noBtn.style.left = x + 'px';
-            noBtn.style.top = y + 'px';
-        }
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x1a0828, 0.012);
 
-        // "Иә" басса астына сырғып түсу
-        function goToInvite() {
-            document.getElementById('details').scrollIntoView({ behavior: 'smooth' });
-        }
-    </script>
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 500);
+camera.position.set(0, 4.2, 10);
+camera.lookAt(0, 1.5, -40);
 
+scene.add(new THREE.AmbientLight(0x331122, 1.2));
+
+const sun = new THREE.DirectionalLight(0xff8844, 2.5);
+sun.position.set(-30, 40, 60);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left = -60; sun.shadow.camera.right = 60;
+sun.shadow.camera.top  =  60; sun.shadow.camera.bottom= -60;
+sun.shadow.camera.far  = 200;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0x4466bb, 0.6);
+fill.position.set(30, 20, 10);
+scene.add(fill);
+
+(function buildSky(){
+  const sg = new THREE.SphereGeometry(300, 16, 8);
+  const canvas = document.createElement('canvas');
+  canvas.width = 2; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,   '#0d0020');
+  grad.addColorStop(0.35,'#1a0030');
+  grad.addColorStop(0.6, '#6b1a00');
+  grad.addColorStop(0.75,'#cc4400');
+  grad.addColorStop(0.88,'#ff8800');
+  grad.addColorStop(1,   '#ffcc88');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,2,256);
+  const tex = new THREE.CanvasTexture(canvas);
+  const sm = new THREE.MeshBasicMaterial({ map:tex, side:THREE.BackSide });
+  scene.add(new THREE.Mesh(sg, sm));
+})();
+
+(function addSunDisc(){
+  const sg = new THREE.CircleGeometry(12, 32);
+  const sm = new THREE.MeshBasicMaterial({ color:0xffdd88 });
+  const disc = new THREE.Mesh(sg, sm);
+  disc.position.set(-60, 28, -180);
+  scene.add(disc);
+  const rg = new THREE.RingGeometry(12, 22, 32);
+  const rm = new THREE.MeshBasicMaterial({ color:0xff6600, transparent:true, opacity:0.25, side:THREE.DoubleSide });
+  const ring = new THREE.Mesh(rg, rm);
+  ring.position.copy(disc.position);
+  scene.add(ring);
+})();
+
+function makeRoadTexture(){
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1a1a22'; ctx.fillRect(0,0,512,512);
+  ctx.strokeStyle = '#ffdd00'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(4,0); ctx.lineTo(4,512); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(508,0); ctx.lineTo(508,512); ctx.stroke();
+  ctx.strokeStyle = '#aaaaaa'; ctx.lineWidth = 3;
+  ctx.setLineDash([40,40]);
+  for(let i=1;i<LANE_COUNT;i++){
+    const x = i * (512/LANE_COUNT);
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,512); ctx.stroke();
+  }
+  for(let i=0;i<2000;i++){
+    const a = Math.random()*0.04;
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.fillRect(Math.random()*512, Math.random()*512, 1,1);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+const roadTex = makeRoadTexture();
+roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+roadTex.repeat.set(1, SEG_LEN/20);
+
+const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
+const shoulderMat = new THREE.MeshLambertMaterial({ color:0x2a1a0a });
+const barrierMat  = new THREE.MeshLambertMaterial({ color:0xcccccc });
+
+const roadGeo = new THREE.PlaneGeometry(ROAD_WIDTH, SEG_LEN);
+roadGeo.rotateX(-Math.PI/2);
+
+const shoulderGeo = new THREE.PlaneGeometry(6, SEG_LEN);
+shoulderGeo.rotateX(-Math.PI/2);
+
+function makeBarrier(side){
+  const g = new THREE.BoxGeometry(0.5, 1.2, SEG_LEN);
+  const m = new THREE.Mesh(g, barrierMat);
+  m.position.x = side * (ROAD_HALF + 0.25);
+  m.position.y = 0.6;
+  m.castShadow = true;
+  return m;
+}
+
+const segments = [];
+for(let i=0;i<SEG_COUNT;i++){
+  const grp = new THREE.Group();
+  const road = new THREE.Mesh(roadGeo, roadMat);
+  road.receiveShadow = true;
+  grp.add(road);
+
+  const sL = new THREE.Mesh(shoulderGeo, shoulderMat);
+  sL.position.x = -(ROAD_HALF + 3);
+  grp.add(sL);
+  const sR = new THREE.Mesh(shoulderGeo, shoulderMat);
+  sR.position.x = ROAD_HALF + 3;
+  grp.add(sR);
+
+  grp.add(makeBarrier(-1));
+  grp.add(makeBarrier( 1));
+
+  grp.position.z = -i * SEG_LEN + SEG_LEN;
+  scene.add(grp);
+  segments.push(grp);
+}
+
+function buildCar(bodyColor, accentColor, isPlayer){
+  const g = new THREE.Group();
+
+  const bodyG = new THREE.BoxGeometry(1.8, 0.7, 3.8);
+  const bodyM = new THREE.MeshLambertMaterial({ color: bodyColor });
+  const body  = new THREE.Mesh(bodyG, bodyM);
+  body.position.y = 0.55; body.castShadow = true;
+  g.add(body);
+
+  const cabG = new THREE.BoxGeometry(1.4, 0.55, 2.2);
+  const cabM = new THREE.MeshLambertMaterial({ color: accentColor });
+  const cab  = new THREE.Mesh(cabG, cabM);
+  cab.position.set(0, 1.08, -0.1); cab.castShadow = true;
+  g.add(cab);
+
+  const winG = new THREE.BoxGeometry(1.38, 0.53, 0.06);
+  const winM = new THREE.MeshLambertMaterial({ color:0x88ccff, transparent:true, opacity:0.5 });
+  const win  = new THREE.Mesh(winG, winM);
+  win.position.set(0, 1.08, 0.97);
+  g.add(win);
+
+  const wGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
+  wGeo.rotateZ(Math.PI/2);
+  const wMat = new THREE.MeshLambertMaterial({ color:0x111111 });
+  [[-0.95,0.32,1.3],[0.95,0.32,1.3],[-0.95,0.32,-1.3],[0.95,0.32,-1.3]].forEach(p=>{
+    const w = new THREE.Mesh(wGeo, wMat);
+    w.position.set(...p); w.castShadow=true;
+    g.add(w);
+  });
+
+  if(isPlayer){
+    const hlMat = new THREE.MeshBasicMaterial({ color:0xffeebb });
+    [-0.6,0.6].forEach(x=>{
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.18,0.08), hlMat);
+      hl.position.set(x, 0.6, 1.95);
+      g.add(hl);
+    });
+    const tlMat = new THREE.MeshBasicMaterial({ color:0xff1111 });
+    [-0.6,0.6].forEach(x=>{
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.15,0.08), tlMat);
+      tl.position.set(x, 0.6, -1.95);
+      g.add(tl);
+    });
+  }
+  return g;
+}
+
+const playerCar = buildCar(0xff4400, 0xcc2200, true);
+playerCar.position.set(LANES[1], 0, 4);
+scene.add(playerCar);
+
+function addHeadlightSpot(ox){
+  const s = new THREE.SpotLight(0xfff5dd, 3, 60, Math.PI/8, 0.4);
+  s.position.set(ox, 2.2, 3);
+  s.target.position.set(ox*0.5, 0, -30);
+  scene.add(s); scene.add(s.target);
+  return s;
+}
+addHeadlightSpot(-0.6);
+addHeadlightSpot( 0.6);
+
+const NPC_COLORS = [
+  [0x2255cc, 0x1133aa],
+  [0x22aa44, 0x118833],
+  [0xdddddd, 0xaaaaaa],
+  [0xcc9900, 0xaa7700],
+  [0x881188, 0x660066],
+  [0xcc2222, 0xaa1111],
+];
+
+let gameState = 'start';
+let gameSpeed, score, bestScore=0, closeCalls, frameCloseCalls;
+let targetLane, currentLaneX, laneTransitionT;
+let npcs=[];
+let roadOffset=0;
+let closeCallFlashTimer=0;
+
+const keys={};
+document.addEventListener('keydown', e=>{
+  if(!keys[e.code]){
+    keys[e.code]=true;
+    handleInput(e.code);
+  }
+});
+document.addEventListener('keyup', e=>{ keys[e.code]=false; });
+
+function handleInput(code){
+  if(gameState!=='playing') return;
+  if((code==='KeyA'||code==='ArrowLeft') && targetLane>0) targetLane--;
+  if((code==='KeyD'||code==='ArrowRight') && targetLane<LANE_COUNT-1) targetLane++;
+}
+
+function resetGame(){
+  gameSpeed = BASE_SPEED;
+  score = 0; closeCalls = 0; frameCloseCalls = {};
+  targetLane = 1;
+  currentLaneX = LANES[targetLane];
+  laneTransitionT = 1;
+  playerCar.position.set(LANES[targetLane], 0, 4);
+
+  npcs.forEach(n=>scene.remove(n.mesh));
+  npcs = [];
+
+  document.getElementById('gameoverScreen').classList.add('hidden');
+  gameState='playing';
+}
+
+function showGameOver(){
+  gameState='dead';
+  const best = Math.max(bestScore, Math.round(score));
+  bestScore = best;
+  document.getElementById('finalScore').textContent = Math.round(score);
+  document.getElementById('finalBest').textContent  = best;
+  document.getElementById('finalCalls').textContent = closeCalls;
+  document.getElementById('gameoverScreen').classList.remove('hidden');
+}
+
+document.getElementById('startBtn').onclick = ()=>{
+  document.getElementById('startScreen').classList.add('hidden');
+  resetGame();
+};
+document.getElementById('restartBtn').onclick = resetGame;
+
+let spawnTimer=0;
+
+function spawnNPC(){
+  const lane = Math.floor(Math.random()*LANE_COUNT);
+  const [bc, ac] = NPC_COLORS[Math.floor(Math.random()*NPC_COLORS.length)];
+  const mesh = buildCar(bc, ac, false);
+  mesh.rotation.y = Math.PI;
+  const relSpeed = (Math.random()*0.35+0.6) * gameSpeed; // ← 60–95% жылдамдық
+  mesh.position.set(LANES[lane], 0, SPAWN_Z);
+  scene.add(mesh);
+  npcs.push({ mesh, lane, speed: relSpeed });
+}
+
+const ccEl = document.getElementById('closeCallFlash');
+function triggerCloseCall(){
+  closeCalls++;
+  score+=50;
+  ccEl.style.opacity='1';
+  closeCallFlashTimer=0.9;
+}
+
+function boxOverlap(ax,az,aw,al, bx,bz,bw,bl){
+  return Math.abs(ax-bx)<(aw+bw)*0.5 && Math.abs(az-bz)<(al+bl)*0.5;
+}
+
+let shakeAmt=0;
+
+let last=performance.now();
+let npcSpawnInterval=2.2;
+
+function loop(){
+  requestAnimationFrame(loop);
+  const now=performance.now();
+  const dt=Math.min((now-last)/1000, 0.05);
+  last=now;
+
+  if(gameState==='playing'){
+    gameSpeed = Math.min(MAX_SPEED, gameSpeed + ACCEL_RATE*dt);
+    if(keys['KeyW']||keys['ArrowUp'])   gameSpeed=Math.min(MAX_SPEED, gameSpeed+12*dt);  // ← W баспада күштірек boost
+    if(keys['KeyS']||keys['ArrowDown']) gameSpeed=Math.max(BASE_SPEED, gameSpeed-18*dt); // ← тежеу де күштірек
+
+    score += gameSpeed*dt*0.8;
+
+    const fromX = currentLaneX;
+    const toX   = LANES[targetLane];
+    if(Math.abs(fromX-toX)>0.05){
+      laneTransitionT = Math.min(1, laneTransitionT + dt*4.5);
+      currentLaneX = fromX + (toX-fromX)*laneTransitionT;
+    } else {
+      currentLaneX = toX;
+      laneTransitionT=0;
+    }
+    playerCar.position.x = currentLaneX;
+
+    playerCar.rotation.z = (LANES[targetLane]-currentLaneX)*0.04;
+
+    roadOffset += gameSpeed*dt;
+    segments.forEach(seg=>{
+      seg.position.z += gameSpeed*dt;
+      if(seg.position.z > SEG_LEN*1.5) seg.position.z -= SEG_COUNT*SEG_LEN;
+    });
+
+    spawnTimer+=dt;
+    npcSpawnInterval = Math.max(0.45, 2.4 - gameSpeed*0.013); // ← жылдамдыққа байланысты spawn
+    if(spawnTimer>npcSpawnInterval){ spawnTimer=0; spawnNPC(); }
+
+    const dead=[];
+    frameCloseCalls={};
+    npcs.forEach((npc,i)=>{
+      npc.mesh.position.z += (gameSpeed - npc.speed)*dt;
+      npc.mesh.children.forEach(c=>{
+        if(c.geometry&&c.geometry.type==='CylinderGeometry') c.rotation.x+=gameSpeed*dt*0.6;
+      });
+
+      if(npc.mesh.position.z>DESPAWN_Z+5){ dead.push(i); return; }
+
+      const px=playerCar.position.x, pz=playerCar.position.z;
+      const nx=npc.mesh.position.x,  nz=npc.mesh.position.z;
+
+      if(boxOverlap(px,pz,1.7,3.6, nx,nz,1.7,3.6)){
+        shakeAmt=0.3;
+        showGameOver(); return;
+      }
+
+      const ccKey=`${i}`;
+      if(!frameCloseCalls[ccKey] && boxOverlap(px,pz,2.6,5.5, nx,nz,2.6,5.5)){
+        frameCloseCalls[ccKey]=true;
+        if(!npc._calledClose){ npc._calledClose=true; triggerCloseCall(); }
+      } else if(!boxOverlap(px,pz,2.8,6, nx,nz,2.8,6)){
+        npc._calledClose=false;
+      }
+    });
+    dead.reverse().forEach(i=>{ scene.remove(npcs[i].mesh); npcs.splice(i,1); });
+
+    if(closeCallFlashTimer>0){
+      closeCallFlashTimer-=dt;
+      ccEl.style.opacity = Math.max(0,closeCallFlashTimer/0.6).toFixed(2);
+    }
+
+    document.getElementById('scoreDisplay').textContent = Math.round(score);
+    document.getElementById('speedDisplay').textContent = Math.round(gameSpeed);
+    document.getElementById('bestDisplay').textContent  = Math.max(bestScore, Math.round(score));
+    document.getElementById('speedFill').style.width = ((gameSpeed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*100)+'%';
+
+    const shake = shakeAmt>0 ? (Math.random()-0.5)*shakeAmt : 0;
+    shakeAmt = Math.max(0, shakeAmt-dt*2);
+    camera.position.set(
+      playerCar.position.x*0.35 + shake,
+      4.2,
+      10 + shake*0.5
+    );
+    camera.lookAt(playerCar.position.x*0.1, 1.5, -40);
+  }
+
+  renderer.render(scene,camera);
+}
+loop();
+
+window.addEventListener('resize',()=>{
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+});
+</script>
 </body>
 </html>
